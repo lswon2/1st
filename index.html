@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>운동 트래커</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c26;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f0f8;
+  --text2: #8888aa;
+  --text3: #5555777;
+  --swim: #4fc3f7;
+  --run: #69f0ae;
+  --pushup: #ffb74d;
+  --hang: #f48fb1;
+  --accent: #7c6cf8;
+  --accent2: #a594fa;
+  --success: #69f0ae;
+  --r: 16px;
+  --r-sm: 10px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── TOP HEADER ── */
+.top-bar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,10,15,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 14px 20px 10px;
+  border-bottom: 0.5px solid var(--border);
+}
+.top-bar-inner { display: flex; align-items: center; justify-content: space-between; }
+.app-name { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+.app-name span { color: var(--accent2); }
+.date-chip {
+  font-size: 12px; color: var(--text2);
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  padding: 5px 12px; border-radius: 20px;
+}
+
+/* ── MONTH NAV ── */
+.month-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px 8px;
+}
+.month-nav-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 0.5px solid var(--border2);
+  background: var(--surface);
+  color: var(--text); font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s;
+}
+.month-nav-btn:active { background: var(--surface2); transform: scale(0.94); }
+.month-title { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+.today-badge {
+  font-size: 11px; color: var(--accent2);
+  background: rgba(124,108,248,0.15);
+  border: 0.5px solid rgba(124,108,248,0.3);
+  padding: 4px 10px; border-radius: 20px;
+  cursor: pointer; transition: background .15s;
+}
+.today-badge:active { background: rgba(124,108,248,0.25); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex; gap: 0;
+  margin: 0 16px 16px;
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: 14px;
+  padding: 4px;
+}
+.tab {
+  flex: 1; padding: 9px 4px;
+  text-align: center; font-size: 12px; font-weight: 500;
+  color: var(--text2); background: transparent;
+  border: none; border-radius: 10px;
+  cursor: pointer; transition: all .2s;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.tab .tab-icon { font-size: 17px; }
+.tab.active { background: var(--surface2); color: var(--text); }
+.tab:active { opacity: 0.7; }
+
+/* ── SECTIONS ── */
+.section { display: none; padding: 0 16px; padding-bottom: calc(24px + var(--safe-bottom)); }
+.section.active { display: block; }
+
+/* ── EXERCISE CARDS ── */
+.ex-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 16px;
+  margin-bottom: 12px;
+  transition: border-color .2s, background .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.ex-card.done { border-color: var(--success); background: rgba(105,240,174,0.04); }
+.ex-row { display: flex; align-items: center; gap: 14px; }
+.ex-icon-wrap {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.icon-swim { background: rgba(79,195,247,0.12); }
+.icon-run { background: rgba(105,240,174,0.12); }
+.icon-pushup { background: rgba(255,183,77,0.12); }
+.icon-hang { background: rgba(244,143,177,0.12); }
+.ex-info { flex: 1; min-width: 0; }
+.ex-name { font-size: 16px; font-weight: 600; color: var(--text); }
+.ex-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.check-circle {
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 2px solid var(--border2);
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+  cursor: pointer; transition: all .2s;
+  color: transparent;
+}
+.check-circle.checked { border-color: var(--success); background: var(--success); color: #0a0a0f; }
+.check-circle:active { transform: scale(0.88); }
+
+/* Number input row */
+.num-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px; padding-top: 14px;
+  border-top: 0.5px solid var(--border);
+}
+.num-label { font-size: 13px; color: var(--text2); flex: 1; }
+.num-controls { display: flex; align-items: center; gap: 10px; }
+.num-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 0.5px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text); font-size: 20px; font-weight: 300;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .15s;
+}
+.num-btn:active { background: var(--border2); transform: scale(0.92); }
+.num-val {
+  font-size: 22px; font-weight: 700; min-width: 60px;
+  text-align: center; color: var(--text);
+  background: transparent; border: none; outline: none;
+  font-family: inherit;
+}
+.num-unit { font-size: 13px; color: var(--text2); }
+
+/* ── SAVE BUTTON ── */
+.save-btn {
+  width: 100%; padding: 16px;
+  background: linear-gradient(135deg, #7c6cf8, #a594fa);
+  border: none; border-radius: var(--r);
+  color: #fff; font-size: 16px; font-weight: 700;
+  cursor: pointer; margin-top: 4px;
+  transition: opacity .15s, transform .1s;
+  letter-spacing: -0.3px;
+}
+.save-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+/* ── STATS ── */
+.stats-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 14px;
+}
+.stat-val { font-size: 28px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+.stat-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+.chart-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px; margin-bottom: 12px;
+}
+.chart-label {
+  font-size: 13px; font-weight: 600; color: var(--text2);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+}
+.chart-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Progress bars */
+.pb-item { margin-bottom: 12px; }
+.pb-header { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.pb-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.pb-fill { height: 100%; border-radius: 3px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+/* ── CALENDAR ── */
+.cal-days-header {
+  display: grid; grid-template-columns: repeat(7,1fr);
+  gap: 3px; margin-bottom: 4px;
+}
+.cal-day-hdr { text-align: center; font-size: 11px; color: var(--text2); padding: 4px 0; }
+.cal-grid {
+  display: grid; grid-template-columns: repeat(7,1fr); gap: 3px;
+}
+.cal-cell {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  position: relative; cursor: pointer;
+  transition: border-color .15s;
+}
+.cal-cell:active { opacity: 0.7; }
+.cal-cell.empty { border-color: transparent; background: transparent; cursor: default; }
+.cal-cell.today { border-color: var(--accent2); border-width: 1.5px; }
+.cal-cell.full-done { background: rgba(105,240,174,0.1); border-color: rgba(105,240,174,0.3); }
+.cal-num { font-size: 12px; font-weight: 500; color: var(--text2); }
+.cal-cell.today .cal-num { color: var(--accent2); font-weight: 700; }
+.cal-cell.full-done .cal-num { color: var(--success); }
+.dot-row { display: flex; gap: 2px; margin-top: 2px; flex-wrap: wrap; justify-content: center; }
+.dot { width: 4px; height: 4px; border-radius: 50%; }
+.d-swim { background: var(--swim); }
+.d-run { background: var(--run); }
+.d-pushup { background: var(--pushup); }
+.d-hang { background: var(--hang); }
+
+/* Legend */
+.legend {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  margin-top: 14px; padding: 14px;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r);
+}
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+
+/* ── STREAK BADGE ── */
+.streak-banner {
+  background: linear-gradient(135deg, rgba(124,108,248,0.15), rgba(165,148,250,0.08));
+  border: 0.5px solid rgba(124,108,248,0.3);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 12px;
+}
+.streak-fire { font-size: 28px; }
+.streak-text { flex: 1; }
+.streak-num { font-size: 22px; font-weight: 800; color: var(--accent2); letter-spacing: -0.5px; }
+.streak-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: rgba(30,30,42,0.95);
+  backdrop-filter: blur(20px);
+  border: 0.5px solid var(--border2);
+  color: var(--text); padding: 12px 22px;
+  border-radius: 30px; font-size: 14px; font-weight: 500;
+  opacity: 0; transition: all .3s cubic-bezier(.4,0,.2,1);
+  pointer-events: none; white-space: nowrap; z-index: 200;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Canvas wrapper */
+.canvas-wrap { position: relative; width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <div class="app-name">운동<span>.</span>track</div>
+    <div class="date-chip" id="date-chip">로딩 중...</div>
+  </div>
+</div>
+
+<div class="month-nav">
+  <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+  <div class="month-title" id="month-title"></div>
+  <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+  <div class="today-badge" onclick="goToday()">오늘</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('checklist')">
+    <span class="tab-icon">✅</span><span>체크</span>
+  </button>
+  <button class="tab" onclick="switchTab('stats')">
+    <span class="tab-icon">📊</span><span>통계</span>
+  </button>
+  <button class="tab" onclick="switchTab('calendar')">
+    <span class="tab-icon">📅</span><span>캘린더</span>
+  </button>
+</div>
+
+<!-- CHECKLIST TAB -->
+<div id="sec-checklist" class="section active">
+
+  <!-- Swim -->
+  <div class="ex-card" id="card-swim">
+    <div class="ex-row">
+      <div class="ex-icon-wrap icon-swim">🏊</div>
+      <div class="ex-info">
+        <div class="ex-name">수영</div>
+        <div class="ex-desc">오늘 수영했나요?</div>
+      </div>
+      <div class="check-circle" id="btn-swim" onclick="toggleSwim()">✓</div>
+    </div>
+  </div>
+
+  <!-- Run -->
+  <div class="ex-card" id="card-run">
+    <div class="ex-row">
+      <div class="ex-icon-wrap icon-run">🏃</div>
+      <div class="ex-info">
+        <div class="ex-name">달리기</div>
+        <div class="ex-desc">오늘 달린 거리</div>
+      </div>
+      <div class="check-circle" id="btn-run" onclick="checkRun()">✓</div>
+    </div>
+    <div class="num-row">
+      <div class="num-label">달리기 거리</div>
+      <div class="num-controls">
+        <div class="num-btn" onclick="adjustRun(-0.5)">−</div>
+        <input class="num-val" id="val-run" type="number" value="0" min="0" max="100" step="0.1" oninput="updateCard('run')">
+        <div class="num-btn" onclick="adjustRun(0.5)">+</div>
+      </div>
+      <div class="num-unit">km</div>
+    </div>
+  </div>
+
+  <!-- Pushup -->
+  <div class="ex-card" id="card-pushup">
+    <div class="ex-row">
+      <div class="ex-icon-wrap icon-pushup">💪</div>
+      <div class="ex-info">
+        <div class="ex-name">푸시업</div>
+        <div class="ex-desc">오늘 한 개수</div>
+      </div>
+      <div class="check-circle" id="btn-pushup" onclick="checkPushup()">✓</div>
+    </div>
+    <div class="num-row">
+      <div class="num-label">푸시업 개수</div>
+      <div class="num-controls">
+        <div class="num-btn" onclick="adjustPushup(-5)">−</div>
+        <input class="num-val" id="val-pushup" type="number" value="0" min="0" max="1000" step="1" oninput="updateCard('pushup')">
+        <div class="num-btn" onclick="adjustPushup(5)">+</div>
+      </div>
+      <div class="num-unit">개</div>
+    </div>
+  </div>
+
+  <!-- Hang -->
+  <div class="ex-card" id="card-hang">
+    <div class="ex-row">
+      <div class="ex-icon-wrap icon-hang">🙌</div>
+      <div class="ex-info">
+        <div class="ex-name">매달리기</div>
+        <div class="ex-desc">오늘 매달리기 했나요?</div>
+      </div>
+      <div class="check-circle" id="btn-hang" onclick="toggleHang()">✓</div>
+    </div>
+  </div>
+
+  <button class="save-btn" onclick="saveToday()">💾 오늘 기록 저장</button>
+</div>
+
+<!-- STATS TAB -->
+<div id="sec-stats" class="section">
+  <div class="streak-banner">
+    <div class="streak-fire">🔥</div>
+    <div class="streak-text">
+      <div class="streak-num" id="streak-num">0일</div>
+      <div class="streak-sub">연속 완료 스트릭 (모든 운동)</div>
+    </div>
+  </div>
+
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <div class="chart-card">
+    <div class="chart-label"><span class="chart-dot" style="background:var(--run)"></span>달리기 (km)</div>
+    <div class="canvas-wrap" style="height:130px"><canvas id="chart-run"></canvas></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-label"><span class="chart-dot" style="background:var(--pushup)"></span>푸시업 (개)</div>
+    <div class="canvas-wrap" style="height:130px"><canvas id="chart-pushup"></canvas></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-label">📈 이번 달 달성률</div>
+    <div id="prog-bars"></div>
+  </div>
+</div>
+
+<!-- CALENDAR TAB -->
+<div id="sec-calendar" class="section">
+  <div class="cal-days-header" id="cal-hdr"></div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="dot d-swim"></span>수영</div>
+    <div class="legend-item"><span class="dot d-run"></span>달리기</div>
+    <div class="legend-item"><span class="dot d-pushup"></span>푸시업</div>
+    <div class="legend-item"><span class="dot d-hang"></span>매달리기</div>
+    <div class="legend-item" style="color:var(--success)">✦ 모두 완료</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Chart.js from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DAYS_KR = ['일','월','화','수','목','금','토'];
+const now = new Date();
+let viewYear = now.getFullYear();
+let viewMonth = now.getMonth();
+let allData = {};
+let state = { swim: false, run: 0, pushup: 0, hang: false };
+let charts = {};
+
+const STORAGE_KEY = 'workout-tracker-v1';
+
+/* ── STORAGE ── */
+function loadData() {
+  try { allData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { allData = {}; }
+  loadTodayState();
+  renderAll();
+}
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allData)); } catch(e) {}
+}
+
+/* ── DATE HELPERS ── */
+function todayKey() {
+  return dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+}
+function dateKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+/* ── STATE ── */
+function loadTodayState() {
+  const k = todayKey();
+  if (allData[k]) {
+    state = { ...allData[k] };
+    document.getElementById('val-run').value = state.run || 0;
+    document.getElementById('val-pushup').value = state.pushup || 0;
+    refreshUI();
+  }
+}
+
+function refreshUI() {
+  setCheck('btn-swim', 'card-swim', state.swim);
+  setCheck('btn-run', 'card-run', state.run > 0);
+  setCheck('btn-pushup', 'card-pushup', state.pushup > 0);
+  setCheck('btn-hang', 'card-hang', state.hang);
+}
+
+function setCheck(btnId, cardId, on) {
+  document.getElementById(btnId).classList.toggle('checked', on);
+  document.getElementById(cardId).classList.toggle('done', on);
+}
+
+/* ── CONTROLS ── */
+function toggleSwim() { state.swim = !state.swim; setCheck('btn-swim','card-swim',state.swim); }
+function toggleHang() { state.hang = !state.hang; setCheck('btn-hang','card-hang',state.hang); }
+
+function adjustRun(delta) {
+  let v = parseFloat(document.getElementById('val-run').value) || 0;
+  v = Math.max(0, Math.round((v + delta) * 10) / 10);
+  document.getElementById('val-run').value = v;
+  state.run = v;
+  setCheck('btn-run','card-run', v > 0);
+}
+function adjustPushup(delta) {
+  let v = parseInt(document.getElementById('val-pushup').value) || 0;
+  v = Math.max(0, v + delta);
+  document.getElementById('val-pushup').value = v;
+  state.pushup = v;
+  setCheck('btn-pushup','card-pushup', v > 0);
+}
+function checkRun() {
+  state.run = parseFloat(document.getElementById('val-run').value) || 0;
+  if (state.run > 0) setCheck('btn-run','card-run',true);
+  else showToast('달리기 거리를 먼저 입력하세요 🏃');
+}
+function checkPushup() {
+  state.pushup = parseInt(document.getElementById('val-pushup').value) || 0;
+  if (state.pushup > 0) setCheck('btn-pushup','card-pushup',true);
+  else showToast('푸시업 개수를 먼저 입력하세요 💪');
+}
+function updateCard(type) {
+  if (type==='run') { state.run = parseFloat(document.getElementById('val-run').value)||0; setCheck('btn-run','card-run',state.run>0); }
+  if (type==='pushup') { state.pushup = parseInt(document.getElementById('val-pushup').value)||0; setCheck('btn-pushup','card-pushup',state.pushup>0); }
+}
+
+async function saveToday() {
+  state.run = parseFloat(document.getElementById('val-run').value) || 0;
+  state.pushup = parseInt(document.getElementById('val-pushup').value) || 0;
+  allData[todayKey()] = { ...state, savedAt: new Date().toISOString() };
+  saveData();
+  renderStats();
+  renderCalendar();
+  showToast('저장 완료! 💪');
+}
+
+/* ── RENDER ── */
+function renderAll() {
+  updateLabels();
+  renderStats();
+  renderCalendar();
+}
+function updateLabels() {
+  const d = now;
+  const ds = ['일','월','화','수','목','금','토'];
+  document.getElementById('date-chip').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${ds[d.getDay()]})`;
+  document.getElementById('month-title').textContent = `${viewYear}년 ${viewMonth+1}월`;
+}
+
+function changeMonth(dir) {
+  viewMonth += dir;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  document.getElementById('month-title').textContent = `${viewYear}년 ${viewMonth+1}월`;
+  renderStats(); renderCalendar();
+}
+function goToday() {
+  viewYear = now.getFullYear(); viewMonth = now.getMonth();
+  document.getElementById('month-title').textContent = `${viewYear}년 ${viewMonth+1}월`;
+  renderStats(); renderCalendar();
+}
+
+function getMonthData() {
+  const days = new Date(viewYear, viewMonth+1, 0).getDate();
+  const res = [];
+  for (let d = 1; d <= days; d++) {
+    const k = dateKey(viewYear, viewMonth, d);
+    res.push({ d, k, data: allData[k] || null });
+  }
+  return res;
+}
+
+function renderStats() {
+  const md = getMonthData();
+  const total = md.length;
+  let swimD=0, totalRun=0, totalPushup=0, hangD=0, fullD=0;
+  const runArr=[], pushArr=[];
+  md.forEach(({data}) => {
+    if (!data) { runArr.push(0); pushArr.push(0); return; }
+    if (data.swim) swimD++;
+    if (data.run>0) totalRun += data.run;
+    if (data.pushup>0) totalPushup += data.pushup;
+    if (data.hang) hangD++;
+    if (data.swim && data.run>0 && data.pushup>0 && data.hang) fullD++;
+    runArr.push(data.run||0);
+    pushArr.push(data.pushup||0);
+  });
+
+  // Streak
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    const k = dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+    const rec = allData[k];
+    if (rec && rec.swim && rec.run>0 && rec.pushup>0 && rec.hang) streak++;
+    else if (i > 0) break;
+  }
+  document.getElementById('streak-num').textContent = streak + '일';
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-val" style="color:var(--swim)">${swimD}</div><div class="stat-label">🏊 수영 일수</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--run)">${totalRun.toFixed(1)}</div><div class="stat-label">🏃 총 거리(km)</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--pushup)">${totalPushup}</div><div class="stat-label">💪 총 푸시업</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--hang)">${hangD}</div><div class="stat-label">🙌 매달리기</div></div>
+  `;
+
+  const labels = md.map(({d}) => d+'');
+  const commonOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color:'#8888aa', font:{size:9}, maxRotation:0, autoSkip:true, maxTicksLimit:8 }, grid:{color:'rgba(255,255,255,0.04)'} },
+      y: { ticks: { color:'#8888aa', font:{size:9} }, grid:{color:'rgba(255,255,255,0.04)'}, beginAtZero:true }
+    }
+  };
+
+  if (charts.run) charts.run.destroy();
+  if (charts.pushup) charts.pushup.destroy();
+
+  charts.run = new Chart(document.getElementById('chart-run'), {
+    type:'bar',
+    data:{labels,datasets:[{data:runArr,backgroundColor:'rgba(105,240,174,0.5)',borderColor:'#69f0ae',borderWidth:1,borderRadius:4}]},
+    options: commonOpts
+  });
+  charts.pushup = new Chart(document.getElementById('chart-pushup'), {
+    type:'bar',
+    data:{labels,datasets:[{data:pushArr,backgroundColor:'rgba(255,183,77,0.5)',borderColor:'#ffb74d',borderWidth:1,borderRadius:4}]},
+    options: commonOpts
+  });
+
+  const runDays = md.filter(x=>x.data&&x.data.run>0).length;
+  const pushDays = md.filter(x=>x.data&&x.data.pushup>0).length;
+  const pb = (val, max, color) => `<div class="pb-track"><div class="pb-fill" style="width:${max?Math.round(val/max*100):0}%;background:${color}"></div></div>`;
+  document.getElementById('prog-bars').innerHTML = `
+    <div class="pb-item"><div class="pb-header"><span>수영</span><span style="color:var(--swim)">${swimD}/${total}일</span></div>${pb(swimD,total,'var(--swim)')}</div>
+    <div class="pb-item"><div class="pb-header"><span>달리기</span><span style="color:var(--run)">${runDays}/${total}일</span></div>${pb(runDays,total,'var(--run)')}</div>
+    <div class="pb-item"><div class="pb-header"><span>푸시업</span><span style="color:var(--pushup)">${pushDays}/${total}일</span></div>${pb(pushDays,total,'var(--pushup)')}</div>
+    <div class="pb-item"><div class="pb-header"><span>매달리기</span><span style="color:var(--hang)">${hangD}/${total}일</span></div>${pb(hangD,total,'var(--hang)')}</div>
+    <div class="pb-item"><div class="pb-header"><span style="font-weight:600">전체 완료</span><span style="color:var(--success)">${fullD}/${total}일</span></div>${pb(fullD,total,'var(--success)')}</div>
+  `;
+}
+
+function renderCalendar() {
+  const hdr = document.getElementById('cal-hdr');
+  hdr.innerHTML = DAYS_KR.map(d=>`<div class="cal-day-hdr">${d}</div>`).join('');
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+  const todayD = now.getDate();
+  const isThisMonth = viewYear===now.getFullYear() && viewMonth===now.getMonth();
+
+  let html = '';
+  for (let i=0; i<firstDay; i++) html += `<div class="cal-cell empty"></div>`;
+  for (let d=1; d<=daysInMonth; d++) {
+    const k = dateKey(viewYear, viewMonth, d);
+    const data = allData[k];
+    const isToday = isThisMonth && d===todayD;
+    let dots='', full=false;
+    if (data) {
+      if (data.swim) dots+=`<span class="dot d-swim"></span>`;
+      if (data.run>0) dots+=`<span class="dot d-run"></span>`;
+      if (data.pushup>0) dots+=`<span class="dot d-pushup"></span>`;
+      if (data.hang) dots+=`<span class="dot d-hang"></span>`;
+      full = data.swim&&data.run>0&&data.pushup>0&&data.hang;
+    }
+    html += `<div class="cal-cell${isToday?' today':''}${full?' full-done':''}">
+      <span class="cal-num">${d}</span>
+      <div class="dot-row">${dots}</div>
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', ['checklist','stats','calendar'][i]===name);
+  });
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  if (name==='stats') { setTimeout(()=>{renderStats();},50); }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+loadData();
+</script>
+</body>
+</html>
